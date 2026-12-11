@@ -338,7 +338,7 @@ namespace dyno
 
 
 		int j = 0;
-		for (auto it = varVehiclesTransform()->begin(); it != varVehiclesTransform()->end(); it++, j++)
+		for (auto it = this->varVehiclesTransform()->begin(); it != this->varVehiclesTransform()->end(); it++, j++)
 		{
 			auto instance = instances->getElement(it);
 
@@ -640,7 +640,11 @@ namespace dyno
 				if (type == JOINT_Hinge)
 				{
 					auto& hingeJoint = this->createHingeJoint(Actors[first], Actors[second]);
-					hingeJoint.setAnchorPoint(relative ? (Actors[first]->center + anchorOffset) : anchorOffset);
+					// FIX: apply instance transform to anchor point when not relative (consistent with rigid body transform)
+					Coord worldAnchor = relative ? 
+						(Actors[first]->center + anchorOffset) : 
+						(Quat<Real>(instance.rotation()).rotate(anchorOffset) + instance.translation());
+					hingeJoint.setAnchorPoint(worldAnchor);
 					hingeJoint.setAxis(axis);
 					if (jointDetail.varUseMoter()->getValue())
 						hingeJoint.setMoter(speed);
@@ -651,7 +655,11 @@ namespace dyno
 				if (type == JOINT_Slider)
 				{
 					auto& sliderJoint = this->createSliderJoint(Actors[first], Actors[second]);
-					sliderJoint.setAnchorPoint((Actors[first]->center + Actors[first]->center) / 2 + anchorOffset);
+					// FIX: apply instance transform to anchor point when not relative
+					Coord worldAnchor = relative ? 
+						((Actors[first]->center + Actors[first]->center) / 2 + anchorOffset) : 
+						(Quat<Real>(instance.rotation()).rotate(anchorOffset) + instance.translation());
+					sliderJoint.setAnchorPoint(worldAnchor);
 					sliderJoint.setAxis(axis);
 					if (jointDetail.varUseMoter()->getValue())
 						sliderJoint.setMoter(speed);
@@ -661,17 +669,29 @@ namespace dyno
 				if (type == JOINT_Fixed)
 				{
 					auto& fixedJoint1 = this->createFixedJoint(Actors[first], Actors[second]);
-					fixedJoint1.setAnchorPoint(relative ? ((Actors[first]->center + Actors[first]->center) / 2 + anchorOffset) : anchorOffset + instance.translation());
+					// FIX: apply instance rotation to anchor point when not relative (was missing rotation)
+					Coord worldAnchor = relative ? 
+						((Actors[first]->center + Actors[first]->center) / 2 + anchorOffset) : 
+						(Quat<Real>(instance.rotation()).rotate(anchorOffset) + instance.translation());
+					fixedJoint1.setAnchorPoint(worldAnchor);
 				}
 				if (type == JOINT_Point)
 				{
 					auto& pointJoint = this->createPointJoint(Actors[first]);
-					pointJoint.setAnchorPoint(relative ? (Actors[first]->center + anchorOffset) : anchorOffset + instance.translation());
+					// FIX: apply instance rotation to anchor point when not relative (was missing rotation)
+					Coord worldAnchor = relative ? 
+						(Actors[first]->center + anchorOffset) : 
+						(Quat<Real>(instance.rotation()).rotate(anchorOffset) + instance.translation());
+					pointJoint.setAnchorPoint(worldAnchor);
 				}
 				if (type == JOINT_BallAndSocket)
 				{
 					auto& ballAndSocketJoint = this->createBallAndSocketJoint(Actors[first], Actors[second]);
-					ballAndSocketJoint.setAnchorPoint(relative ? ((Actors[first]->center + Actors[first]->center) / 2 + anchorOffset) : anchorOffset + instance.translation());
+					// FIX: apply instance rotation to anchor point when not relative (was missing rotation)
+					Coord worldAnchor = relative ? 
+						((Actors[first]->center + Actors[first]->center) / 2 + anchorOffset) : 
+						(Quat<Real>(instance.rotation()).rotate(anchorOffset) + instance.translation());
+					ballAndSocketJoint.setAnchorPoint(worldAnchor);
 				}
 			}
 		}
