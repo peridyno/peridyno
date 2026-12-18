@@ -72,7 +72,7 @@ namespace dyno
 		GPU_FUNC NodePtr getRoot() const { return &mAllNodes[0]; }
 
 		GPU_FUNC AABB getAABB(const uint idx) const { return mSortedAABBs[idx]; }
-		GPU_FUNC uint getObjectIdx(const uint idx) const { return mSortedObjectIds[idx]; }
+		GPU_FUNC uint getObjectIdx(const uint idx) const { return static_cast<uint>(mMortonCodes[idx]); }
 
 		CPU_FUNC DArray<AABB>& getSortedAABBs() { return mSortedAABBs; }
 
@@ -88,7 +88,6 @@ namespace dyno
 		DArray<Coord> mCenters;		//AABB center
 
 		DArray<AABB> mSortedAABBs;
-		DArray<uint> mSortedObjectIds;
 
 		DArray<uint> mFlags;		//Flags used for calculating bounding box
 

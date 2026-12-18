@@ -496,9 +496,6 @@ namespace dyno
 			octree,
 			false);
 
-		CArrayList<int> hContacts;
-		hContacts.assign(contacts);
-
 		octree.release();
 	}
 

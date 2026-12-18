@@ -34,3 +34,52 @@ TEST(BroadPhaseCollisionDetection, doCollision)
 
 	collisionModule.update();
 }
+
+TEST(BroadPhaseCollisionDetection, singlePair)
+{
+	AABB source;
+	source.v0 = Vec3f(0.1f, 0.1f, 0.1f);
+	source.v1 = Vec3f(0.2f, 0.2f, 0.2f);
+
+	AABB target;
+	target.v0 = Vec3f(0.15f, 0.15f, 0.15f);
+	target.v1 = Vec3f(0.25f, 0.25f, 0.25f);
+
+	CollisionDetectionBroadPhase<DataType3f> collisionModule;
+	collisionModule.inSource()->assign(std::vector<AABB>{source});
+	collisionModule.inTarget()->assign(std::vector<AABB>{target});
+	collisionModule.update();
+
+	CArrayList<int> contacts;
+	contacts.assign(collisionModule.outContactList()->getData());
+
+	ASSERT_EQ(contacts.size(), 1);
+	ASSERT_EQ(contacts[0].size(), 1);
+	EXPECT_EQ(contacts[0][0], 0);
+}
+
+TEST(BroadPhaseCollisionDetection, preservesOriginalIdsAfterMortonSort)
+{
+	AABB source;
+	source.v0 = Vec3f(0.8f, 0.8f, 0.8f);
+	source.v1 = Vec3f(0.81f, 0.81f, 0.81f);
+
+	std::vector<AABB> targets(3);
+	targets[0].v0 = Vec3f(0.1f, 0.1f, 0.1f);
+	targets[0].v1 = Vec3f(0.11f, 0.11f, 0.11f);
+	targets[1] = source;
+	targets[2].v0 = Vec3f(0.4f, 0.4f, 0.4f);
+	targets[2].v1 = Vec3f(0.41f, 0.41f, 0.41f);
+
+	CollisionDetectionBroadPhase<DataType3f> collisionModule;
+	collisionModule.inSource()->assign(std::vector<AABB>{source});
+	collisionModule.inTarget()->assign(targets);
+	collisionModule.update();
+
+	CArrayList<int> contacts;
+	contacts.assign(collisionModule.outContactList()->getData());
+
+	ASSERT_EQ(contacts.size(), 1);
+	ASSERT_EQ(contacts[0].size(), 1);
+	EXPECT_EQ(contacts[0][0], 1);
+}

@@ -28,7 +28,6 @@ namespace dyno
 		mAllNodes.clear();
 		mCenters.clear();
 		mSortedAABBs.clear();
-		mSortedObjectIds.clear();
 		mFlags.clear();		//Flags used for calculating bounding box
 		mMortonCodes.clear();
 	}
@@ -73,7 +72,6 @@ namespace dyno
 	template<typename Real, typename Coord>
 	__global__ void LBVH_CalculateMortonCode(
 		DArray<uint64> morton,
-		DArray<uint> objectId,
 		DArray<Coord> center,
 		Coord orgin,
 		Real L)
@@ -91,7 +89,6 @@ namespace dyno
 		//printf("morton %u: %u; %llu \n", tId, morton3D(scaled.x, scaled.y, scaled.z), m64);
 
 		morton[tId] = m64;
-		objectId[tId] = tId;
 	}
 
 	__device__ int findSplit(uint* sortedMortonCodes,
@@ -140,11 +137,10 @@ namespace dyno
 		DArray<Node> bvhNodes,
 		DArray<AABB> sortedAABBs,
 		DArray<AABB> aabbs,
-		DArray<uint64> mortonCodes,
-		DArray<uint> sortedObjectIds)
+		DArray<uint64> mortonCodes)
 	{
 		int i = threadIdx.x + (blockIdx.x * blockDim.x);
-		int N = sortedObjectIds.size();
+		int N = mortonCodes.size();
 
 		if (i >= N) return;
 
@@ -152,7 +148,7 @@ namespace dyno
 		// 
 		// 		printf("sorted morton %d: %llu \n", i, mortonCodes[i]);
 
-		sortedAABBs[i + N - 1] = aabbs[sortedObjectIds[i]];
+		sortedAABBs[i + N - 1] = aabbs[static_cast<uint>(mortonCodes[i])];
 
 		if (i >= N - 1) return;
 
@@ -281,10 +277,19 @@ namespace dyno
 	{
 		uint num = aabb.size();
 
+		if (num == 0)
+		{
+			mCenters.resize(0);
+			mMortonCodes.resize(0);
+			mFlags.resize(0);
+			mSortedAABBs.resize(0);
+			mAllNodes.resize(0);
+			return;
+		}
+
 		if (mCenters.size() != num) {
 			mCenters.resize(num);
 			mMortonCodes.resize(num);
-			mSortedObjectIds.resize(num);
 			mFlags.resize(num);
 
 			mSortedAABBs.resize(2 * num - 1);
@@ -308,12 +313,11 @@ namespace dyno
 		cuExecute(num,
 			LBVH_CalculateMortonCode,
 			mMortonCodes,
-			mSortedObjectIds,
 			mCenters,
 			origin,
 			L);
 
-		thrust::sort_by_key(thrust::device, mMortonCodes.begin(), mMortonCodes.begin() + mMortonCodes.size(), mSortedObjectIds.begin());
+		thrust::sort(thrust::device, mMortonCodes.begin(), mMortonCodes.begin() + mMortonCodes.size());
 
 		cuExecute(mAllNodes.size(),
 			LBVH_InitialAllNodes,
@@ -324,8 +328,7 @@ namespace dyno
 			mAllNodes,
 			mSortedAABBs,
 			aabb,
-			mMortonCodes,
-			mSortedObjectIds);
+			mMortonCodes);
 
 		mFlags.reset();
 		cuExecute(num,
@@ -350,6 +353,10 @@ namespace dyno
 	template<typename TDataType>
 	GPU_FUNC uint LinearBVH<TDataType>::requestIntersectionNumber(const int queryId, const AABB& queryAABB, bool (*compare)(const AABB&, const AABB&), bool (*filter)(const int, const int)) const
 	{
+		uint N = mMortonCodes.size();
+		if (N == 0) return 0;
+		if (N == 1) return compare(queryAABB, getAABB(0)) && filter(0, queryId) ? 1 : 0;
+
 		// Allocate traversal stack from thread-local memory,
 		// and push NULL to indicate that there are no postponed nodes.
 		int buffer[64];
@@ -357,10 +364,9 @@ namespace dyno
 		Stack<int> stack;
 		stack.reserve(buffer, 64);
 
-		uint N = mSortedObjectIds.size();
-
 		// Traverse nodes starting from the root.
 		uint ret = 0;
+		int leafStart = static_cast<int>(N) - 1;
 		int idx = 0;
 		do
 		{
@@ -372,19 +378,19 @@ namespace dyno
 			bool overlapR = idxR == EMPTY ? false : compare(queryAABB, getAABB(idxR));
 
 			// Query overlaps a leaf node => report collision.
-			if (overlapL && mAllNodes[idxL].isLeaf()) {
-				int objId = mSortedObjectIds[idxL - N + 1];
+			if (overlapL && idxL >= leafStart) {
+				int objId = static_cast<int>(getObjectIdx(idxL - static_cast<int>(N) + 1));
 				if (filter(objId, queryId)) ret++;
 			}
 
-			if (overlapR && mAllNodes[idxR].isLeaf()) {
-				int objId = mSortedObjectIds[idxR - N + 1];
+			if (overlapR && idxR >= leafStart) {
+				int objId = static_cast<int>(getObjectIdx(idxR - static_cast<int>(N) + 1));
 				if (filter(objId, queryId)) ret++;
 			}
 
 			// Query overlaps an internal node => traverse.
-			bool traverseL = (overlapL && !mAllNodes[idxL].isLeaf());
-			bool traverseR = (overlapR && !mAllNodes[idxR].isLeaf());
+			bool traverseL = (overlapL && idxL < leafStart);
+			bool traverseR = (overlapR && idxR < leafStart);
 
 			if (!traverseL && !traverseR) {
 				idx = !stack.empty() ? stack.top() : EMPTY; // pop
@@ -404,6 +410,14 @@ namespace dyno
 	template<typename TDataType>
 	GPU_FUNC void LinearBVH<TDataType>::requestIntersectionIds(List<int>& ids, const int queryId, const AABB& queryAABB, bool (*compare)(const AABB&, const AABB&), bool (*filter)(const int, const int)) const
 	{
+		uint N = mMortonCodes.size();
+		if (N == 0) return;
+		if (N == 1)
+		{
+			if (compare(queryAABB, getAABB(0)) && filter(0, queryId)) ids.insert(0);
+			return;
+		}
+
 		// Allocate traversal stack from thread-local memory,
 		// and push NULL to indicate that there are no postponed nodes.
 		int buffer[64];
@@ -411,10 +425,8 @@ namespace dyno
 		Stack<int> stack;
 		stack.reserve(buffer, 64);
 
-		uint N = mSortedObjectIds.size();
-
 		// Traverse nodes starting from the root.
-		uint ret = 0;
+		int leafStart = static_cast<int>(N) - 1;
 		int idx = 0;
 		do
 		{
@@ -426,19 +438,19 @@ namespace dyno
 			bool overlapR = idxR == EMPTY ? false : compare(queryAABB, getAABB(idxR));//queryAABB.checkOverlap(getAABB(idxR));
 
 			// Query overlaps a leaf node => report collision.
-			if (overlapL && mAllNodes[idxL].isLeaf()) {
-				int objId = mSortedObjectIds[idxL - N + 1];
+			if (overlapL && idxL >= leafStart) {
+				int objId = static_cast<int>(getObjectIdx(idxL - static_cast<int>(N) + 1));
 				if (filter(objId, queryId)) ids.insert(objId);
 			}
 
-			if (overlapR && mAllNodes[idxR].isLeaf()) {
-				int objId = mSortedObjectIds[idxR - N + 1];
+			if (overlapR && idxR >= leafStart) {
+				int objId = static_cast<int>(getObjectIdx(idxR - static_cast<int>(N) + 1));
 				if (filter(objId, queryId)) ids.insert(objId);
 			}
 
 			// Query overlaps an internal node => traverse.
-			bool traverseL = (overlapL && !mAllNodes[idxL].isLeaf());
-			bool traverseR = (overlapR && !mAllNodes[idxR].isLeaf());
+			bool traverseL = (overlapL && idxL < leafStart);
+			bool traverseR = (overlapR && idxR < leafStart);
 
 			if (!traverseL && !traverseR) {
 				idx = !stack.empty() ? stack.top() : EMPTY; // pop
