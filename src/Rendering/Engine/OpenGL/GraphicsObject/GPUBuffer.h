@@ -45,6 +45,8 @@ namespace dyno
 		// return number of elements
 		int  count() const;
 
+		void release() override;
+
 		// load data to into an intermediate buffer
 		template<typename T1, DeviceType deviceType>
 		void load(dyno::Array<T1, deviceType> data)

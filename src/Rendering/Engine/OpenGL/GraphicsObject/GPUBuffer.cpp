@@ -287,4 +287,14 @@ void main() { vDst[uDstPitch * gl_GlobalInvocationID.x + gl_GlobalInvocationID.y
 #endif
 	}
 
+
+	template<typename T>
+	void XBuffer<T>::release()
+	{
+#ifdef CUDA_BACKEND
+		buffer.clear();
+#endif
+
+		Buffer::release();
+	}
 }
