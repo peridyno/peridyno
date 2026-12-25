@@ -1,3 +1,5 @@
+#include "ResourceManager.h"
+
 namespace dyno 
 {
 	template<typename T>
@@ -119,7 +121,7 @@ namespace dyno
 			mTotalNum = n; 	
 			mBufferNum = bound;
 
-			cuSafeCall(cudaMalloc(&mData, bound * sizeof(T)));
+			ResourceManager::malloc((void**)&mData, bound * sizeof(T));
 		}
 		else
 			mTotalNum = n;
@@ -130,7 +132,7 @@ namespace dyno
 	{
 		if (mData != nullptr)
 		{
-			cuSafeCall(cudaFree((void*)mData));
+			ResourceManager::free((void*)mData);
 		}
 
 		mData = nullptr;

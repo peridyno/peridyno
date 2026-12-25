@@ -1,3 +1,5 @@
+#include "ResourceManager.h"
+
 namespace dyno {
 
 	template<typename T>
@@ -107,7 +109,7 @@ namespace dyno {
 	{
 		if (nullptr != m_data) clear();
 
-		cuSafeCall(cudaMallocPitch((void**)&m_data, (size_t*)&m_pitch, (size_t)sizeof(T) * nx, (size_t)ny));
+		ResourceManager::mallocPitch((void**)&m_data, (size_t*)&m_pitch, (size_t)sizeof(T) * nx, (size_t)ny);
 		
 		m_nx = nx;	
 		m_ny = ny;
@@ -123,7 +125,7 @@ namespace dyno {
 	void Array2D<T, DeviceType::GPU>::clear()
 	{
 		if (m_data != nullptr)
-			cuSafeCall(cudaFree((void*)m_data));
+			ResourceManager::free((void*)m_data);
 
 		m_nx = 0;
 		m_ny = 0;

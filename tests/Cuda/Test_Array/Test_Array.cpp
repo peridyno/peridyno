@@ -4,9 +4,18 @@
 #include "Array/Array3D.h"
 #include "Array/ArrayList.h"
 #include "Array/ArrayMap.h"
+#include "Array/ResourceManager.h"
 #include <vector>
 
 using namespace dyno;
+
+TEST(Array, resources)
+{
+	DArray<int> array1(1000);
+	DArray<int> array2(2000);
+
+	ResourceManager::freeAll();
+}
 
 TEST(Array, CPU)
 {

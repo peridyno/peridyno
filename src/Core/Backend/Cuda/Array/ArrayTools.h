@@ -16,6 +16,8 @@
 #pragma once
 #include "Array/Array.h"
 
+#include <unordered_map>
+
 namespace dyno
 {
 	template<uint N>

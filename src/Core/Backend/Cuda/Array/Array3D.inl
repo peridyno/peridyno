@@ -1,3 +1,5 @@
+#include "ResourceManager.h"
+
 namespace dyno {
 
 	template<typename T>
@@ -117,7 +119,7 @@ namespace dyno {
 	{
 		if (NULL != m_data) clear();
 		
-		cuSafeCall(cudaMallocPitch((void**)&m_data, (size_t*)&m_pitch_x, (size_t)sizeof(T) * nx, (size_t)ny*nz));
+		ResourceManager::mallocPitch((void**)&m_data, (size_t*)&m_pitch_x, (size_t)sizeof(T) * nx, (size_t)ny*nz);
 
 		//TODO: check whether it has problem when m_pitch_x is not divisible by sizeof(T)
 		m_nx = nx;	m_ny = ny;	m_nz = nz;	
@@ -133,7 +135,7 @@ namespace dyno {
 	template<typename T>
 	void Array3D<T, DeviceType::GPU>::clear()
 	{
-		if(m_data != nullptr) cuSafeCall(cudaFree(m_data));
+		if(m_data != nullptr) ResourceManager::free(m_data);
 
 		m_data = nullptr;
 		m_nx = 0;
