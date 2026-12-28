@@ -9,7 +9,7 @@ namespace dyno {
 			this->resize(src.nx(), src.ny(), src.nz());
 		}
 
-		cuSafeCall(cudaMemcpy2D(m_data.data(), sizeof(T) * m_nx, src.begin(), src.pitch(), sizeof(T) * src.nx(), src.ny() * src.nz(), cudaMemcpyDeviceToHost));
+		cuSafeCall(cudaMemcpy2D(m_data, sizeof(T) * m_nx, src.begin(), src.pitch(), sizeof(T) * src.nx(), src.ny() * src.nz(), cudaMemcpyDeviceToHost));
 	}
 
 	template<typename T>

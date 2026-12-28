@@ -169,14 +169,14 @@ namespace dyno
 		if (this->varCount()->getValue() >= 1)
 		{
 			count = this->varCount()->getValue();
-			valueVec = c_Value.handle();
+			//valueVec = c_Value.handle();
 
-			if (valueVec->size() < count)
+			if (c_Value.size() < count)
 			{
-				int temp = count - valueVec->size();
+				int temp = count - c_Value.size();
 				for (size_t i = 0; i < temp; i++)
 				{
-					valueVec->push_back(min);
+					c_Value.pushBack(min);
 				}
 			}
 			//else if (c_Value.size() > count)
@@ -204,51 +204,52 @@ namespace dyno
 
 	void ImChart::drawValue() 
 	{
-		if (this->varInputMode()->getValue() == InputMode::Var && !this->inValue()->isEmpty())
-		{
-			valueVec = c_Value.handle();
-			if (this->varCount()->getValue() >= 1 && valueVec->size())
-				valueVec->erase(valueVec->begin());
-			c_Value.pushBack(this->inValue()->getValue());
-		}
+		//TODO:
 
-		if (this->varCount()->getValue() >= 1)
-		{
-			count = this->varCount()->getValue();
-
-			if (valueVec->size() < count)
-			{
-				int temp = count - valueVec->size();
-				for (size_t i = 0; i < temp; i++)
-				{
-					valueVec->push_back(min);
-				}
-			}
-			else if (c_Value.size() > count)
-			{
-				int temp = valueVec->size();
-
-				for (size_t i = 0; i < temp; i++)
-				{
-					valueVec->erase(valueVec->end()-1);
-				}
-			}
-		}
-		else
-		{
-			if (c_Value.size())
-				count = c_Value.size();
-			else
-				count = 10;
-
-		}
-		
-
-		if (c_Value.size())
-		{
-			valuePtr = &c_Value[0];
-		}
-
+// 		if (this->varInputMode()->getValue() == InputMode::Var && !this->inValue()->isEmpty())
+// 		{
+// 			valueVec = c_Value.handle();
+// 			if (this->varCount()->getValue() >= 1 && valueVec->size())
+// 				valueVec->erase(valueVec->begin());
+// 			c_Value.pushBack(this->inValue()->getValue());
+// 		}
+// 
+// 		if (this->varCount()->getValue() >= 1)
+// 		{
+// 			count = this->varCount()->getValue();
+// 
+// 			if (valueVec->size() < count)
+// 			{
+// 				int temp = count - valueVec->size();
+// 				for (size_t i = 0; i < temp; i++)
+// 				{
+// 					valueVec->push_back(min);
+// 				}
+// 			}
+// 			else if (c_Value.size() > count)
+// 			{
+// 				int temp = valueVec->size();
+// 
+// 				for (size_t i = 0; i < temp; i++)
+// 				{
+// 					valueVec->erase(valueVec->end()-1);
+// 				}
+// 			}
+// 		}
+// 		else
+// 		{
+// 			if (c_Value.size())
+// 				count = c_Value.size();
+// 			else
+// 				count = 10;
+// 
+// 		}
+// 		
+// 
+// 		if (c_Value.size())
+// 		{
+// 			valuePtr = &c_Value[0];
+// 		}
 
 	}
 

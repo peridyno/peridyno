@@ -5,7 +5,7 @@ namespace dyno
 	template<typename T>
 	void Array<T, DeviceType::CPU>::assign(const Array<T, DeviceType::GPU>& src)
 	{
-		if (mData.size() != src.size())
+		if (this->size() != src.size())
 			this->resize(src.size());
 
 		cuSafeCall(cudaMemcpy(this->begin(), src.begin(), src.size() * sizeof(T), cudaMemcpyDeviceToHost));

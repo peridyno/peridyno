@@ -27,10 +27,14 @@ namespace dyno {
 
 		void clear();
 
-		inline const std::vector<T>* handle() const { return &m_data; }
-		inline std::vector<T>* handle() { return &m_data; }
+		inline const T* handle() const { return m_data; }
+		inline T* handle() { return m_data; }
 
-		inline const T* begin() const { return m_data.data(); }
+		inline const T* begin() const { return m_data; }
+		inline T* begin() { return m_data; }
+
+		inline const T* end() const { return m_data + m_nxy * m_nz; }
+		inline T* end() { return m_data + m_nxy * m_nz; }
 
 		inline uint nx() const { return m_nx; }
 		inline uint ny() const { return m_ny; }
@@ -61,7 +65,7 @@ namespace dyno {
 			return m_data[id];
 		}
 
-		inline size_t size() const { return m_data.size(); }
+		inline size_t size() const { return m_nxy * m_nz; }
 		inline bool isCPU() const { return true; }
 		inline bool isGPU() const { return false; }
 
@@ -75,35 +79,39 @@ namespace dyno {
 		void assign(const Array3D<T, DeviceType::CPU>& src);
 
 	private:
+		T* m_data = nullptr;
 		uint m_nx = 0;
 		uint m_ny = 0;
 		uint m_nz = 0;
 		uint m_nxy = 0;
-		std::vector<T>	m_data;
 	};
 
 	template<typename T>
 	void Array3D<T, DeviceType::CPU>::resize(uint nx, uint ny, uint nz)
 	{
-		m_data.clear();
+		clear();
+
 		m_nx = nx;	m_ny = ny;	m_nz = nz; m_nxy = nx * ny;
 
-		m_data.resize((size_t)nx * ny * nz);
+		m_data = new T[nx * ny * nz];
 	}
 
 	template<typename T>
 	void Array3D<T, DeviceType::CPU>::reset()
 	{
-		std::fill(m_data.begin(), m_data.end(), 0);
+		std::fill(m_data, m_data + m_nxy * m_nz, 0);
 	}
 
 	template<typename T>
 	void Array3D<T, DeviceType::CPU>::clear()
 	{
+		if(m_data != nullptr)
+			delete[] m_data;
+
+		m_data = nullptr;
 		m_nx = 0;
 		m_ny = 0;
 		m_nz = 0;
-		m_data.clear();
 	}
 
 	template<typename T>
@@ -113,13 +121,13 @@ namespace dyno {
 			this->resize(nx, ny, nz);
 		}
 
-		m_data.assign(m_data.size(), val);
+		std::fill(m_data, m_data + m_nxy * m_nz, val);
 	}
 
 	template<typename T>
 	void Array3D<T, DeviceType::CPU>::assign(const T& val)
 	{
-		m_data.assign(m_data.size(), val);
+		std::fill(m_data, m_data + m_nxy * m_nz, val);
 	}
 
 	template<typename T>
@@ -129,7 +137,7 @@ namespace dyno {
 			this->resize(src.nx(), src.ny(), src.nz());
 		}
 
-		m_data.assign(src.m_data.begin(), src.m_data.end());
+		std::copy(src.begin(), src.end(), m_data);
 	}
 
 	template<typename T>

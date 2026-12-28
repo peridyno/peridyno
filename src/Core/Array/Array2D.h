@@ -42,10 +42,14 @@ namespace dyno {
 
 		void clear();
 
-		inline const std::vector<T>* handle() const { return &m_data; }
-		inline std::vector<T>* handle() { return &m_data; }
+		inline const T* handle() const { return m_data; }
+		inline T* handle() { return m_data; }
 
-		inline const T* begin() const { return m_data.data(); }
+		inline const T* begin() const { return m_data; }
+		inline T* begin() { return m_data; }
+
+		inline const T* end() const { return m_data + m_nx * m_ny; }
+		inline T* end() { return m_data + m_nx * m_ny; }	
 
 		inline uint nx() const { return m_nx; }
 		inline uint ny() const { return m_ny; }
@@ -75,7 +79,7 @@ namespace dyno {
 			return m_data[id];
 		}
 
-		inline uint size() const { return (uint)m_data.size(); }
+		inline uint size() const { return m_nx * m_ny; }
 		inline bool isCPU() const { return false; }
 		inline bool isGPU() const { return true; }
 
@@ -86,18 +90,18 @@ namespace dyno {
 		void assign(const Array2D<T, DeviceType::CPU>& src);
 
 	private:
+		T* m_data = nullptr;
+
 		uint m_nx = 0;
 		uint m_ny = 0;
-
-		std::vector<T> m_data;
 	};
 
 	template<typename T>
 	void Array2D<T, DeviceType::CPU>::resize(uint nx, uint ny)
 	{
-		if (m_data.size() != 0) clear();
+		if (m_data != nullptr) clear();
 
-		m_data.resize(nx * ny);
+		m_data = new T[nx * ny];
 		m_nx = nx;
 		m_ny = ny;
 	}
@@ -105,14 +109,18 @@ namespace dyno {
 	template<typename T>
 	void Array2D<T, DeviceType::CPU>::reset()
 	{
-		std::fill(m_data.begin(), m_data.end(), 0);
+		std::fill(m_data, m_data + m_nx * m_ny, 0);
 	}
 
 	template<typename T>
-	void dyno::Array2D<T, DeviceType::CPU>::clear()
+	void Array2D<T, DeviceType::CPU>::clear()
 	{
-		m_data.clear();
+		if (m_data != nullptr)
+		{
+			delete[] m_data;
+		}
 
+		m_data = nullptr;
 		m_nx = 0;
 		m_ny = 0;
 	}
@@ -120,11 +128,11 @@ namespace dyno {
 	template<typename T>
 	void Array2D<T, DeviceType::CPU>::assign(const Array2D<T, DeviceType::CPU>& src)
 	{
-		if (m_nx != src.size() || m_ny != src.size()) {
+		if (m_nx != src.nx() || m_ny != src.ny()) {
 			this->resize(src.nx(), src.ny());
 		}
 
-		m_data.assign(src.m_data.begin(), src.m_data.end());
+		std::copy(src.begin(), src.end(), m_data);
 	}
 
 	template<typename T>
