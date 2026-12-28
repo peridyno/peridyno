@@ -42,9 +42,6 @@ namespace dyno {
 
 		void clear();
 
-		inline const T* handle() const { return m_data; }
-		inline T* handle() { return m_data; }
-
 		inline const T* begin() const { return m_data; }
 		inline T* begin() { return m_data; }
 

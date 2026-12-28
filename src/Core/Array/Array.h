@@ -192,7 +192,7 @@ namespace dyno {
 		if (this->size() != src.size())
 			this->resize(src.size());
 
-		memcpy((void*)mData, (const void*)src.begin(), src.size() * sizeof(T));	
+		memcpy((void*)mData, (const void*)src.data(), src.size() * sizeof(T));	
 	}
 
 	template<typename T>
