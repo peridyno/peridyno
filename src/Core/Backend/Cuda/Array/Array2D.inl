@@ -9,7 +9,7 @@ namespace dyno {
 			this->resize(src.nx(), src.ny());
 		}
 
-		cuSafeCall(cudaMemcpy2D(m_data, sizeof(T) * m_nx, src.begin(), src.pitch(), sizeof(T) * src.nx(), src.ny(), cudaMemcpyDeviceToHost));
+		ResourceManager::instance()->memcpy2D(m_data, sizeof(T) * m_nx, src.begin(), src.pitch(), sizeof(T) * src.nx(), src.ny(), cudaMemcpyDeviceToHost);
 	}
 
 	template<typename T>
@@ -109,7 +109,7 @@ namespace dyno {
 	{
 		if (nullptr != m_data) clear();
 
-		ResourceManager::mallocPitch((void**)&m_data, (size_t*)&m_pitch, (size_t)sizeof(T) * nx, (size_t)ny);
+		ResourceManager::instance()->mallocPitch((void**)&m_data, (size_t*)&m_pitch, (size_t)sizeof(T) * nx, (size_t)ny);
 		
 		m_nx = nx;	
 		m_ny = ny;
@@ -118,14 +118,14 @@ namespace dyno {
 	template<typename T>
 	void Array2D<T, DeviceType::GPU>::reset()
 	{
-		cuSafeCall(cudaMemset((void*)m_data, 0, m_pitch * m_ny));
+		ResourceManager::instance()->memset((void*)m_data, 0, m_pitch * m_ny);
 	}
 
 	template<typename T>
 	void Array2D<T, DeviceType::GPU>::clear()
 	{
 		if (m_data != nullptr)
-			ResourceManager::free((void*)m_data);
+			ResourceManager::instance()->free((void*)m_data);
 
 		m_nx = 0;
 		m_ny = 0;
@@ -140,7 +140,7 @@ namespace dyno {
 			this->resize(src.nx(), src.ny());
 		}
 
-		cuSafeCall(cudaMemcpy2D(m_data, m_pitch, src.begin(), src.pitch(), sizeof(T) * src.nx(), src.ny(), cudaMemcpyDeviceToDevice));
+		ResourceManager::instance()->memcpy2D(m_data, m_pitch, src.begin(), src.pitch(), sizeof(T) * src.nx(), src.ny(), cudaMemcpyDeviceToDevice);
 	}
 
 	template<typename T>
@@ -150,7 +150,7 @@ namespace dyno {
 			this->resize(src.nx(), src.ny());
 		}
 
-		cuSafeCall(cudaMemcpy2D(m_data, m_pitch, src.begin(), sizeof(T) *src.nx(), sizeof(T) * src.nx(), src.ny(), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy2D(m_data, m_pitch, src.begin(), sizeof(T) *src.nx(), sizeof(T) * src.nx(), src.ny(), cudaMemcpyHostToDevice);
 	}
 
 	template<typename T>
@@ -161,7 +161,7 @@ namespace dyno {
 		char* addr = (char*)m_data;
 		addr += j * m_pitch;
 
-		cuSafeCall(cudaMemcpy(&((T*)addr)[i], &value, sizeof(T), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy(&((T*)addr)[i], &value, sizeof(T), cudaMemcpyHostToDevice);
 	}
 
 	template<typename T>
@@ -174,7 +174,7 @@ namespace dyno {
 
 		T value;
 
-		cuSafeCall(cudaMemcpy(&value, &((T*)addr)[i], sizeof(T), cudaMemcpyDeviceToHost));
+		ResourceManager::instance()->memcpy(&value, &((T*)addr)[i], sizeof(T), cudaMemcpyDeviceToHost);
 
 		return value;
 	}

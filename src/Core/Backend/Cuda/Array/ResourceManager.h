@@ -15,23 +15,42 @@
  */
 #pragma once
 #include <unordered_map>
+#include <atomic>
+#include <mutex>
 
-namespace dyno
-{
+// namespace dyno
+// {
 	/**
 	 * This class is mainly used for resources recovery
 	 */
 	class ResourceManager
 	{
 	public:
-		static void malloc(void** devPtr, size_t size);
-		static void mallocPitch(void** devPtr, size_t* pitch, size_t width, size_t height);
+		static ResourceManager* instance();
 
-		static void free(void* devPtr);
+		void malloc(void** devPtr, size_t size);
+		void mallocPitch(void** devPtr, size_t* pitch, size_t width, size_t height);
 
-		static void freeAll();
+		void memcpy(void* dst, const void* src, size_t count, enum cudaMemcpyKind kind);
+
+		void memcpy2D(void* dst, size_t dpitch, const void* src, size_t spitch, size_t width, size_t height, enum cudaMemcpyKind kind);
+
+		void memset(void* devPtr, int value, size_t count);
+
+		void free(void* devPtr);
+
+		void freeAll();
 
 	private:
-		static std::unordered_map<void*, size_t> resources;
+		ResourceManager() = default;
+		~ResourceManager() = default;
+		ResourceManager(const ResourceManager&) = delete;
+		ResourceManager& operator=(const ResourceManager&) = delete;
+
+	private:
+		static std::atomic<ResourceManager*> pInstance;
+		static std::mutex mMutex;
+
+		std::unordered_map<void*, size_t> resources;
 	};
-}
+//}

@@ -14,7 +14,7 @@ TEST(Array, resources)
 	DArray<int> array1(1000);
 	DArray<int> array2(2000);
 
-	ResourceManager::freeAll();
+	ResourceManager::instance()->freeAll();
 }
 
 TEST(Array, CPU)

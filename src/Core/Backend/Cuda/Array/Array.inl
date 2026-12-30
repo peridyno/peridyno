@@ -8,7 +8,7 @@ namespace dyno
 		if (this->size() != src.size())
 			this->resize(src.size());
 
-		cuSafeCall(cudaMemcpy(this->begin(), src.begin(), src.size() * sizeof(T), cudaMemcpyDeviceToHost));
+		ResourceManager::instance()->memcpy(this->begin(), src.begin(), src.size() * sizeof(T), cudaMemcpyDeviceToHost);
 	}
 
 	/*!
@@ -121,7 +121,7 @@ namespace dyno
 			mTotalNum = n; 	
 			mBufferNum = bound;
 
-			ResourceManager::malloc((void**)&mData, bound * sizeof(T));
+			ResourceManager::instance()->malloc((void**)&mData, bound * sizeof(T));
 		}
 		else
 			mTotalNum = n;
@@ -132,7 +132,7 @@ namespace dyno
 	{
 		if (mData != nullptr)
 		{
-			ResourceManager::free((void*)mData);
+			ResourceManager::instance()->free((void*)mData);
 		}
 
 		mData = nullptr;
@@ -143,7 +143,7 @@ namespace dyno
 	template<typename T>
 	void Array<T, DeviceType::GPU>::reset()
 	{
-		cuSafeCall(cudaMemset((void*)mData, 0, mTotalNum * sizeof(T)));
+		ResourceManager::instance()->memset((void*)mData, 0, mTotalNum * sizeof(T));
 	}
 
 	template<typename T>
@@ -152,7 +152,7 @@ namespace dyno
 		if (mTotalNum != src.size())
 			this->resize(src.size());
 
-		cuSafeCall(cudaMemcpy(mData, src.begin(), src.size() * sizeof(T), cudaMemcpyDeviceToDevice));
+		ResourceManager::instance()->memcpy(mData, src.begin(), src.size() * sizeof(T), cudaMemcpyDeviceToDevice);
 	}
 
 	template<typename T>
@@ -161,7 +161,7 @@ namespace dyno
 		if (mTotalNum != src.size())
 			this->resize(src.size());
 
-		cuSafeCall(cudaMemcpy(mData, src.begin(), src.size() * sizeof(T), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy(mData, src.begin(), src.size() * sizeof(T), cudaMemcpyHostToDevice);
 	}
 
 
@@ -171,7 +171,7 @@ namespace dyno
 		if (mTotalNum != src.size())
 			this->resize((uint)src.size());
 
-		cuSafeCall(cudaMemcpy(mData, src.data(), src.size() * sizeof(T), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy(mData, src.data(), src.size() * sizeof(T), cudaMemcpyHostToDevice);
 	}
 
 	template<typename T>
@@ -179,7 +179,7 @@ namespace dyno
 	{
 		assert(id < mTotalNum);
 
-		cuSafeCall(cudaMemcpy(&mData[id], &value, sizeof(T), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy(&mData[id], &value, sizeof(T), cudaMemcpyHostToDevice);
 	}
 
 	template<typename T>
@@ -188,7 +188,7 @@ namespace dyno
 		assert(id < mTotalNum);
 
 		T value;
-		cuSafeCall(cudaMemcpy(&value, &mData[id], sizeof(T), cudaMemcpyDeviceToHost));
+		ResourceManager::instance()->memcpy(&value, &mData[id], sizeof(T), cudaMemcpyDeviceToHost);
 
 		return value;
 	}
@@ -196,18 +196,18 @@ namespace dyno
 	template<typename T>
 	void Array<T, DeviceType::GPU>::assign(const std::vector<T>& src, const uint count, const uint dstOffset, const uint srcOffset)
 	{
-		cuSafeCall(cudaMemcpy(mData + dstOffset, src.data() + srcOffset, count * sizeof(T), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy(mData + dstOffset, src.data() + srcOffset, count * sizeof(T), cudaMemcpyHostToDevice);
 	}
 
 	template<typename T>
 	void Array<T, DeviceType::GPU>::assign(const Array<T, DeviceType::CPU>& src, const uint count, const uint dstOffset, const uint srcOffset)
 	{
-		cuSafeCall(cudaMemcpy(mData + dstOffset, src.begin() + srcOffset, count * sizeof(T), cudaMemcpyHostToDevice));
+		ResourceManager::instance()->memcpy(mData + dstOffset, src.begin() + srcOffset, count * sizeof(T), cudaMemcpyHostToDevice);
 	}
 
 	template<typename T>
 	void Array<T, DeviceType::GPU>::assign(const Array<T, DeviceType::GPU>& src, const uint count, const uint dstOffset, const uint srcOffset)
 	{
-		cuSafeCall(cudaMemcpy(mData + dstOffset, src.begin() + srcOffset, count * sizeof(T), cudaMemcpyDeviceToDevice));
+		ResourceManager::instance()->memcpy(mData + dstOffset, src.begin() + srcOffset, count * sizeof(T), cudaMemcpyDeviceToDevice);
 	}
 }

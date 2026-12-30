@@ -27,15 +27,6 @@ namespace dyno {
 
         mQApp = std::make_shared<QApplication>(argc, argv);
 
-        #ifdef CUDA_BACKEND
-        auto status = cudaSetDevice(0);
-		if (status != cudaSuccess) {
-			fprintf(stderr, "CUDA initialization failed!  Do you have a CUDA-capable GPU installed?");
-			exit(0);
-		}
-        cudaFree(0);
-        #endif // CUDA_BACKEND
-
         //Set default GUI style
 		QFile file(":/dyno/DarkStyle.qss");
 		file.open(QIODevice::ReadOnly);

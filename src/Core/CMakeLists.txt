@@ -44,7 +44,7 @@ if("${PERIDYNO_GPU_BACKEND}" STREQUAL "CUDA")
         endforeach()
     endif()
 
-    add_library(${LIB_NAME} STATIC ${LIB_SRC} ${GPU_SRC}) 
+    add_library(${LIB_NAME} SHARED ${LIB_SRC} ${GPU_SRC}) 
 elseif("${PERIDYNO_GPU_BACKEND}" STREQUAL "Vulkan")
     file(GLOB_RECURSE GPU_SRC 
         LIST_DIRECTORIES false
@@ -73,7 +73,7 @@ else()
         endforeach()
     endif()
     
-    add_library(${LIB_NAME} STATIC ${LIB_SRC} ${GPU_SRC}) 
+    add_library(${LIB_NAME} SHARED ${LIB_SRC} ${GPU_SRC}) 
 endif()
 
 add_compile_definitions(GLM_ENABLE_EXPERIMENTAL)
